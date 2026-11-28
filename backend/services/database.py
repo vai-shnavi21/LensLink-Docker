@@ -122,3 +122,27 @@ def setup_database():
                 )
             """)
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS watermark_settings_scope_key ON watermark_settings(user_id, COALESCE(album_id, -1))")
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS billing_payments (
+                    id BIGSERIAL PRIMARY KEY,
+                    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    plan_key TEXT NOT NULL,
+                    billing_period TEXT NOT NULL,
+                    amount_paise BIGINT NOT NULL,
+                    currency TEXT NOT NULL DEFAULT 'INR',
+                    payment_type TEXT NOT NULL,
+                    razorpay_order_id TEXT UNIQUE,
+                    razorpay_subscription_id TEXT UNIQUE,
+                    razorpay_payment_id TEXT UNIQUE,
+                    upi_transaction_ref TEXT UNIQUE,
+                    verified_by BIGINT REFERENCES users(id),
+                    verified_at TIMESTAMPTZ,
+                    status TEXT NOT NULL DEFAULT 'created',
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+            db.execute("ALTER TABLE billing_payments ADD COLUMN IF NOT EXISTS upi_transaction_ref TEXT UNIQUE")
+            db.execute("ALTER TABLE billing_payments ADD COLUMN IF NOT EXISTS verified_by BIGINT REFERENCES users(id)")
+            db.execute("ALTER TABLE billing_payments ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ")
+            db.execute("CREATE INDEX IF NOT EXISTS billing_payments_user_status_idx ON billing_payments(user_id, status, created_at DESC)")

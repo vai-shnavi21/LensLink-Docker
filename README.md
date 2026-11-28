@@ -629,6 +629,34 @@ PYTHON_VERSION=3.10
 
 Use .env.example with placeholder values instead.
 
+Razorpay Payments
+-----------------
+
+LensLink supports Razorpay Checkout for the one-time Event Pass and recurring Creator/Studio subscriptions. Configure the following values in `backend/.env` for a local backend or in the hosted backend's secret environment. Start with Razorpay Test Mode keys; use Live Mode keys only after your Razorpay account is approved and test transactions have completed successfully.
+
+```env
+RAZORPAY_KEY_ID=rzp_test_...
+RAZORPAY_KEY_SECRET=...
+RAZORPAY_WEBHOOK_SECRET=...
+RAZORPAY_PLAN_CREATOR_MONTHLY=plan_...
+RAZORPAY_PLAN_STUDIO_MONTHLY=plan_...
+RAZORPAY_PLAN_CREATOR_ANNUAL=plan_...
+RAZORPAY_PLAN_STUDIO_ANNUAL=plan_...
+```
+
+Create four Razorpay subscription plans in the dashboard using these recurring prices: Creator ₹1,499/month or ₹14,990/year; Studio ₹3,999/month or ₹39,990/year. Copy each `plan_...` ID into the matching environment variable. Event Pass is a one-time INR 799 order and needs no Razorpay subscription plan.
+
+Set the Razorpay webhook URL to `https://<your-backend-host>/billing/webhook`, use the same webhook secret in `RAZORPAY_WEBHOOK_SECRET`, and subscribe to `order.paid`, `subscription.activated`, `subscription.charged`, `subscription.cancelled`, `subscription.halted`, `subscription.paused`, and `subscription.resumed`. Keep API secrets only in the backend environment; never add them to frontend variables or commit them.
+
+For Docker, copy the Razorpay variables into the root `.env` based on `.env.docker.example`. The billing page stays in preview mode until keys are configured. Plan limits and event-specific entitlements are not enforced yet; the integration records verified purchases and subscription state.
+
+Direct UPI (manual verification)
+--------------------------------
+
+LensLink also supports direct UPI checkout without a payment gateway. Set `UPI_VPA`, `UPI_PAYEE_NAME`, and `PAYMENT_ADMIN_EMAIL` in `backend/.env` (or the root `.env` for Docker). The VPA receives payment; the payee name must match the name shown in the UPI app. `PAYMENT_ADMIN_EMAIL` must belong to an existing LensLink account. Keep merchant payment details in the private environment file and do not commit it. Add your own UPI scanner image at `frontend/frontend/public/upi-scanner.png`; checkout displays that exact static image and does not generate a replacement QR. Customers enter the plan amount shown in checkout when scanning it.
+
+The customer scans the saved merchant QR, enters the amount shown in checkout, then submits the transaction reference/UTR. The configured account reviews the payment under Plans and activates or rejects it after checking the UPI statement. Direct UPI has no automatic settlement verification or recurring debits, so monthly and annual subscriptions must be renewed manually. Never activate a plan based only on a customer-submitted UTR.
+
 Local Installation
 
 1. Clone Repository

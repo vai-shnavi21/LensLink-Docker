@@ -3,14 +3,12 @@ Pytest configuration and shared fixtures for the backend test suite.
 
 Database isolation strategy
 -----------------------------
-Each test that touches the database runs inside a transaction that is rolled
-back at teardown, so every test starts from a clean slate without the overhead
-of dropping and recreating tables.
+Each database test truncates tables in the explicitly configured isolated test
+database before and after the test.
 
 Environment variables
 ---------------------
-TEST_DATABASE_URL  – preferred connection string for tests
-DATABASE_URL       – fallback used by the production app
+TEST_DATABASE_URL  – isolated PostgreSQL connection string required for tests
 """
 
 import os
@@ -31,9 +29,13 @@ if _BACKEND_DIR not in sys.path:
 # ---------------------------------------------------------------------------
 # Point the database layer at the test database *before* importing app/services
 # ---------------------------------------------------------------------------
-_test_db_url = os.getenv("TEST_DATABASE_URL") or os.getenv("DATABASE_URL")
-if _test_db_url:
-    os.environ["DATABASE_URL"] = _test_db_url
+_test_db_url = os.getenv("TEST_DATABASE_URL")
+if not _test_db_url:
+    raise RuntimeError(
+        "Set TEST_DATABASE_URL to an isolated PostgreSQL test database. "
+        "Tests never fall back to DATABASE_URL."
+    )
+os.environ["DATABASE_URL"] = _test_db_url
 
 
 # ---------------------------------------------------------------------------
@@ -51,6 +53,7 @@ from services.auth_service import hash_password, create_token  # noqa: E402
 def _truncate_all(db) -> None:
     """Remove all test data from every user-facing table."""
     # Order matters: child rows before parent rows.
+    db.execute("DELETE FROM billing_payments")
     db.execute("DELETE FROM face_embeddings")
     db.execute("DELETE FROM gallery_photos")
     db.execute("DELETE FROM users")

@@ -19,6 +19,7 @@ import AlbumDetail from "./pages/AlbumDetail";
 import People from "./pages/People";
 import PersonDetail from "./pages/PersonDetail";
 import GuestGallery from "./pages/PublicGuestGallery";
+import Plans from "./pages/Plans";
 
 function HashTokenListener() {
   const navigate = useNavigate();
@@ -51,6 +52,7 @@ function App() {
       <HashTokenListener />
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/plans" element={<Plans />} />
         <Route path="/upload-event" element={<ProtectedRoute element={<UploadPhotos />} />} />
         <Route path="/upload-selfie" element={<ProtectedRoute element={<UploadSelfie />} />} />
         <Route path="/results" element={<ProtectedRoute element={<Results />} />} />
